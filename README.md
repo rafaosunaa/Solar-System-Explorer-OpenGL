@@ -1,176 +1,85 @@
-# Solar System Explorer 🌌
-Described in detail in the document titled **"Documentación.pdf"**.
+# Sistema solar interactivo en OpenGL
 
-This project is an interactive simulation that allows users to explore the solar system in detail. Through dynamic views and intuitive controls, users can study the planets, their orbits, and their relationships with satellites, as well as interact with a functional satellite model.
+![C++14 · OpenGL · FreeGLUT · CMake](docs/images/tecnologias.svg)
 
----
+Una escena tridimensional permite seguir cuerpos con distintas velocidades de rotación y traslación. El satélite articulado añade un segundo problema gráfico. Cada pieza se mueve en su sistema local y hereda las transformaciones de sus antecesores.
 
-## Main Features
-- **View Navigation**: Switch between different perspectives (normal, top-down, side, and split view).
-- **Zoom and Camera Movement**: Zoom in to observe details or zoom out for an overview.
-- **Planet Selection**: Switch between planets using keys or a context menu.
-- **Satellite Interaction**: Control solar panels and rotations.
-- **Animation**: Enable/disable animations and adjust orbital speeds.
+## Recorrido por el sistema solar
 
----
+<p align="center">
+  <img src="docs/images/recorrido.gif" width="640" alt="Recorrido animado por la Tierra, los planetas exteriores, Plutón, el satélite, las órbitas, el Sol y los planetas interiores">
+</p>
 
-## 🎥 Demonstration Video  
-You can watch the full functionality of the project in this video:  
-[![Solar System Explorer - Video](https://img.youtube.com/vi/zb7eA66MRnI/0.jpg)](https://youtu.be/zb7eA66MRnI)
+El recorrido empieza en la Tierra y continúa hasta Plutón. Al volver a la Tierra se ve el satélite en movimiento y la pantalla dividida. Después, la cámara pasa de las órbitas al Sol y se detiene en Mercurio y Venus antes de volver al inicio.
 
----
+_220 fotogramas de la escena OpenGL · 17,6 segundos en bucle. La captura automatiza la cámara y ajusta el zoom y el ritmo de la simulación para apreciar cada cuerpo. Los tamaños aparentes entre planos no están a escala._
 
-## Detailed Controls
+### Vistas de la Tierra
 
-### View Navigation
-- **Switch views**: Press `v` to toggle between:
-  - Normal View: Default perspective.
-  - Top-Down View: A perspective from above to analyze orbital positions.
-  - Side View: A lateral perspective ideal for alignments.
-- **Split View**: Press `f` to toggle between a single view and a split view showing multiple perspectives simultaneously (top-down, side, and normal).
+<p align="center">
+<img src="docs/images/planta.png" alt="Vista en planta de la Tierra" width="48%"> <img src="docs/images/dividida.png" alt="Vista dividida del sistema solar" width="48%">
+</p>
 
-### Zoom and Camera Movement
-- **Zoom**:
-  - Zoom in: Press `+`
-  - Zoom out: Press `-`
-- **Move the camera**: Drag the mouse while holding the left button.
+_Capturas del búfer de OpenGL en una ejecución local. El programa de prueba invocó los controles de cámara del proyecto sin alterar el código de la escena._
 
-### Planet Selection
-- Use numeric keys (`1-9`) to select a planet directly.
-- Right-click to open a context menu with advanced options, such as orbit adjustments.
+## Componentes y decisiones técnicas
 
-### Satellite Interaction
-- **Control solar panels**:
-  - Rotate the left panel: `i` / `I` (up/down)
-  - Rotate the right panel: `d` / `D` (up/down)
-- **Rotate satellite body segments**:
-  - Rotate forward: `u`
-  - Rotate backward: `j`
-- **Adjust rotation speed**:
-  - Increase speed: `r`
-  - Decrease speed: `R`
+| Componente | Responsabilidad y comportamiento |
+|:---|:---|
+| [Inicio](Main.cpp) | FreeGLUT crea una ventana de 900 × 900 con doble búfer y profundidad. `representarSistemaSolar` prepara la escena y el control pasa al bucle de eventos. |
+| [Coordinación](SistemaSolar.cpp) | Define los cuerpos, sus parámetros y los recursos de textura. Centraliza las teclas de cámara, la vista dividida y los controles del satélite. |
+| [Órbitas](Planeta.cpp) | La posición en X y Z se calcula con seno y coseno y factores por eje. La rotación propia se aplica de forma independiente. Es un modelo geométrico con escalas de visualización. |
+| [Composición jerárquica](NodoGrafoEscena.h) | Cada nodo almacena traslación, rotación, escala, color e hijos. `GrafoSatelite.cpp` construye el conjunto articulado. Una transformación del cuerpo desplaza también los paneles. |
+| [Recursos](igvTextura.cpp) | La carga de PNG utiliza LodePNG. Las rutas parten de `../imagenes/`, por lo que importa el directorio desde el que se inicia el proceso. |
 
-### Additional Controls
-- **Show/Hide on-screen controls**: Press `c`.
-- **Exit the application**: Press `Esc`.
+**Material complementario** · [Documentación .pdf](Documentaci%C3%B3n%20.pdf) · [CMakeLists.txt](CMakeLists.txt)
 
-### Animation
-- **Enable/Disable satellite animation**: Press `t`.
-- **Adjust orbital speed**:
-  - Accelerate: Press `a`
-  - Decelerate: Press `A`.
+## Funcionamiento
 
----
-
-## Technologies Used
-- **OpenGL**: Real-time graphical rendering.
-- **LodePNG**: PNG texture handling.
-- **Scene Graph Hierarchy**: Structured organization of planets, satellites, and cameras.
-
----
-
-## Installation
-1. Clone this repository:
-   ```bash
-   git clone <repository>
-   cd <directory>
-2.Asegúrate de tener las siguientes dependencias:
--OpenGL
--Biblioteca lodepng
-
-3.Compila el proyecto (ejemplo para GCC):
-```bash
-g++ -o ExploradorSistemaSolar main.cpp -lGL -lGLU -lglut
+```mermaid
+flowchart LR
+    A["Eventos de FreeGLUT"] --> B["Cámara y escena"]
+    B --> C["Transformaciones locales"]
+    C --> D["Dibujo con texturas"]
+    B --> E["Grafo del satélite"]
+    E --> D
 ```
 
+## Preparación y ejecución
 
+Requiere CMake 3.25 o posterior, C++14, OpenGL y FreeGLUT. En Linux con los paquetes de desarrollo disponibles, prueba `cmake -S . -B build` y `cmake --build build`. Inicia `./pr1` desde `build/`. En Windows, usa Conan con las dependencias de `conandata.yml` y configura CMake con la cadena de herramientas generada.
 
----
+### Ejemplo de uso
 
+Usa `v` para recorrer las tres vistas, `f` para alternar la pantalla dividida y `+` o `-` para el zoom. Con `i/I` y `d/D` se mueven los paneles. `t` alterna la animación del satélite y `z` reinicia posiciones. Estos controles se identificaron en el código.
 
+## Qué ocurre al cambiar la relación de aspecto
 
+<p align="center"><img src="docs/images/panoramica.png" width="53%" alt="Vista dividida a 1024 por 640"> <img src="docs/images/compacta.png" width="44%" alt="Vista dividida a 720 por 540"></p>
 
-# Explorador del Sistema Solar 🌌
-Descrito en detalle en el documento titulado **"Documentación.pdf"**.
+_Izquierda, 1024 × 640. Derecha, 720 × 540. Capturas del búfer con los mismos objetos de escena que la prueba cuadrada._
 
-Este proyecto es una simulación interactiva que permite explorar el sistema solar en detalle. A través de vistas dinámicas y controles intuitivos, los usuarios pueden estudiar los planetas, sus órbitas y la relación con sus satélites, además de interactuar con un modelo de satélite funcional.
+La escena reparte tres llamadas a `glViewport` entre cuatro cuadrantes. El inferior derecho permanece negro. Con áreas rectangulares la Tierra aparece achatada y en la ventana pequeña el planeta tapa parte de los rótulos. Una prueba de regresión útil sería medir el diámetro horizontal y vertical del disco en cada vista y comprobar que las etiquetas conservan espacio suficiente.
 
----
+## Verificación y límites
 
-## Características principales
-- **Navegación entre vistas**: Cambia entre diferentes perspectivas (normal, planta, perfil y vista dividida).
-- **Zoom y movimiento de cámara**: Acércate para observar detalles o aléjate para una vista general.
-- **Selección de planetas**: Alterna entre planetas usando teclas o un menú contextual.
-- **Interacción con satélites**: Controla paneles solares y rotaciones.
-- **Animación**: Activa/desactiva animaciones y ajusta velocidades orbitales.
+Se enlazó el programa completo con MinGW, GNU++14 y FreeGLUT 3.8. Un ejecutable de prueba enlazado con los mismos objetos de escena registró las vistas en planta y dividida a 900 × 900. C++14 estricto no expuso `M_PI` en este entorno. Se capturaron 220 fotogramas de los diez cuerpos seleccionables, el satélite y las vistas de cámara para un GIF de 17,6 segundos.
 
----
+**Próximo paso.** Ajustar la proyección a la relación de aspecto de cada vista, revisar la constante matemática y resolver los recursos respecto al ejecutable.
 
-## 🎥 Vídeo de demostración  
-Puedes ver el funcionamiento completo del proyecto en el siguiente video:  
-[![Explorador del Sistema Solar - Vídeo](https://img.youtube.com/vi/zb7eA66MRnI/0.jpg)](https://youtu.be/zb7eA66MRnI)
+### Compilación comprobada en Windows
 
----
+Con MinGW UCRT64 y los directorios de cabeceras, bibliotecas y DLL de FreeGLUT en las rutas de búsqueda, ejecuta desde la raíz en PowerShell lo siguiente.
 
-## Controles detallados
+```powershell
+New-Item -ItemType Directory -Force run
+g++ -std=gnu++14 Main.cpp SistemaSolar.cpp Planeta.cpp Camara.cpp GrafoSatelite.cpp igvTextura.cpp lodepng.cpp -o run/pr1.exe -lfreeglut -lopengl32 -lglu32 -lgdi32 -lwinmm
+Set-Location run
+.\pr1.exe
+```
 
-### Navegación entre vistas
-- **Cambiar vistas**: Presiona `v` para alternar entre:
-  - Vista Normal: perspectiva predeterminada.
-  - Vista de Planta: vista desde arriba para analizar posiciones orbitales.
-  - Vista de Perfil: vista lateral ideal para alineaciones.
-- **Vista dividida**: Presiona `f` para alternar entre una sola vista y una división en múltiples vistas simultáneas (planta, perfil y normal).
-
-### Zoom y movimiento de cámara
-- **Zoom**:
-  - Acercar: Presiona `+`
-  - Alejar: Presiona `-`
-- **Mover la cámara**: Arrastra el ratón mientras mantienes presionado el botón izquierdo.
-
-### Selección de planetas
-- Usa las teclas numéricas (`1-9`) para seleccionar un planeta directamente.
-- Haz clic derecho para abrir un menú contextual con opciones avanzadas, como ajustes de órbita.
-
-### Interacción con satélites
-- **Control de paneles solares**:
-  - Rotar el panel izquierdo: `i` / `I` (arriba/abajo)
-  - Rotar el panel derecho: `d` / `D` (arriba/abajo)
-- **Rotación de segmentos del cuerpo del satélite**:
-  - Rotar hacia adelante: `u`
-  - Rotar hacia atrás: `j`
-- **Ajustar velocidad de rotación**:
-  - Aumentar velocidad: `r`
-  - Disminuir velocidad: `R`
-
-### Controles adicionales
-- **Mostrar/Ocultar controles en pantalla**: Presiona `c`.
-- **Salir de la aplicación**: Presiona `Esc`.
-
-### Animación
-- **Activar/Desactivar animación del satélite**: Presiona `t`.
-- **Ajustar velocidad orbital**:
-  - Acelerar: Presiona `a`
-  - Desacelerar: Presiona `A`.
+El ensayo usó rutas explícitas de inclusión y enlace para mantener FreeGLUT fuera del sistema. El comando agrupa la compilación y el enlace en un solo paso.
 
 ---
 
-## Tecnologías utilizadas
-- **OpenGL**: Renderizado gráfico en tiempo real.
-- **LodePNG**: Manejo de texturas en formato PNG.
-- **Jerarquía de grafos de escena**: Organización estructurada de planetas, satélites y cámaras.
-
----
-
-## Instalación
-1. Clona este repositorio:
-   ```bash
-   git clone <repositorio>
-   cd <directorio>
-
-2.Asegúrate de tener las siguientes dependencias:
--OpenGL
--Biblioteca lodepng
-
-3.Compila el proyecto (ejemplo para GCC):
-```bash
-g++ -o ExploradorSistemaSolar main.cpp -lGL -lGLU -lglut  
+Rafael Osuna Ventura.
